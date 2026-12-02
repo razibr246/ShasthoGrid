@@ -9,7 +9,6 @@ import {
   Building2,
   BarChart3,
   Bot,
-  ChevronLeft,
   ChevronRight,
   LayoutGrid,
   LayoutDashboard,
@@ -19,6 +18,7 @@ import {
   Navigation,
   Package,
   RefreshCw,
+  Search,
   Settings,
   Shield,
   Siren,
@@ -27,9 +27,12 @@ import {
   X,
   Zap,
 } from "lucide-react";
+import { motion } from "framer-motion";
 import { useI18n, type TranslationKey } from "@/lib/i18n";
 import { useAuth } from "@/lib/authContext";
 import type { UserRole } from "@/db/dexie";
+import { useClinicalMotion } from "@/lib/motion";
+import { CommandPalette } from "@/components/CommandPalette";
 import { DisclaimerBanner } from "@/components/DisclaimerBanner";
 import { LanguageToggle } from "@/components/LanguageToggle";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -41,6 +44,7 @@ interface NavItem {
   href: string;
   labelKey: TranslationKey;
   icon: React.ComponentType<{ className?: string }>;
+  domain?: "stewardship" | "critical" | "network";
   /** Roles that see this item. Omit for every signed-in role. */
   roles?: UserRole[];
   /** Shown to signed-out visitors (marketing preview). */
@@ -53,18 +57,18 @@ const STEWARDSHIP: UserRole[] = ["dispenser", "pharmacist", "auditor", "admin"];
 const CRITICAL_CARE: UserRole[] = ["dispatcher", "admin"];
 
 const NAV_ITEMS: NavItem[] = [
-  { href: "/dashboard", labelKey: "nav.dashboard", icon: LayoutDashboard, roles: STEWARDSHIP, publicPreview: true },
-  { href: "/dashboard/triage", labelKey: "nav.triage", icon: Stethoscope, roles: STEWARDSHIP, publicPreview: true },
-  { href: "/dashboard/inventory", labelKey: "nav.inventory", icon: Package, roles: STEWARDSHIP },
-  { href: "/dashboard/sync", labelKey: "nav.sync", icon: RefreshCw, roles: STEWARDSHIP },
-  { href: "/dashboard/analytics", labelKey: "nav.analytics", icon: BarChart3, roles: STEWARDSHIP, publicPreview: true },
-  { href: "/dispatch", labelKey: "nav.dispatch", icon: Siren, roles: CRITICAL_CARE, publicPreview: true },
-  { href: "/radar", labelKey: "nav.radar", icon: Navigation, publicPreview: true },
-  { href: "/copilot", labelKey: "nav.copilot", icon: Bot, roles: CRITICAL_CARE, publicPreview: true },
-  { href: "/race-lab", labelKey: "nav.racelab", icon: Zap, roles: CRITICAL_CARE, publicPreview: true },
-  { href: "/insights", labelKey: "nav.insights", icon: Activity, roles: ["dispatcher", "hospital_admin", "blood_bank_officer", "auditor", "admin"] },
-  { href: "/facility", labelKey: "nav.facility", icon: Building2, roles: ["hospital_admin", "blood_bank_officer", "admin"] },
-  { href: "/admin", labelKey: "nav.admin", icon: Shield, roles: ["admin"] },
+  { href: "/dashboard", labelKey: "nav.dashboard", icon: LayoutDashboard, domain: "stewardship", roles: STEWARDSHIP, publicPreview: true },
+  { href: "/dashboard/triage", labelKey: "nav.triage", icon: Stethoscope, domain: "stewardship", roles: STEWARDSHIP, publicPreview: true },
+  { href: "/dashboard/inventory", labelKey: "nav.inventory", icon: Package, domain: "stewardship", roles: STEWARDSHIP },
+  { href: "/dashboard/sync", labelKey: "nav.sync", icon: RefreshCw, domain: "stewardship", roles: STEWARDSHIP },
+  { href: "/dashboard/analytics", labelKey: "nav.analytics", icon: BarChart3, domain: "stewardship", roles: STEWARDSHIP, publicPreview: true },
+  { href: "/dispatch", labelKey: "nav.dispatch", icon: Siren, domain: "critical", roles: CRITICAL_CARE, publicPreview: true },
+  { href: "/copilot", labelKey: "nav.copilot", icon: Bot, domain: "critical", roles: CRITICAL_CARE, publicPreview: true },
+  { href: "/race-lab", labelKey: "nav.racelab", icon: Zap, domain: "critical", roles: CRITICAL_CARE, publicPreview: true },
+  { href: "/radar", labelKey: "nav.radar", icon: Navigation, domain: "network", publicPreview: true },
+  { href: "/insights", labelKey: "nav.insights", icon: Activity, domain: "network", roles: ["dispatcher", "hospital_admin", "blood_bank_officer", "auditor", "admin"] },
+  { href: "/facility", labelKey: "nav.facility", icon: Building2, domain: "network", roles: ["hospital_admin", "blood_bank_officer", "admin"] },
+  { href: "/admin", labelKey: "nav.admin", icon: Shield, domain: "network", roles: ["admin"] },
   { href: "/dashboard/profile", labelKey: "nav.profile", icon: User, secondary: true },
   { href: "/dashboard/settings", labelKey: "nav.settings", icon: Settings, secondary: true },
 ];
@@ -156,8 +160,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const { t, locale } = useI18n();
   const { user, signOut } = useAuth();
+  const { reduced, pillTransition } = useClinicalMotion();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [featureListOpen, setFeatureListOpen] = useState(false);
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const navRef = useRef<HTMLElement>(null);
 
   // Keep the current destination visible in the horizontally browsable feature rail.
@@ -258,6 +264,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className="flex min-h-screen flex-col text-ink">
       <OfflineHydrator />
       <FloatingAssistant />
+      <CommandPalette open={commandPaletteOpen} onOpenChange={setCommandPaletteOpen} />
       <div className="sg-scroll-colorwash" data-active={scrolled} aria-hidden="true" />
       <a
         href="#main-content"
@@ -281,14 +288,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
 
           <div className="order-3 hidden w-full min-w-0 items-center gap-2 border-t border-line/60 pt-2 xl:flex">
-            <button
-              type="button"
-              aria-label={t("nav.scrollPrevious")}
-              onClick={() => navRef.current?.scrollBy({ left: -280, behavior: "smooth" })}
-              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-line/80 bg-surface/55 text-ink-2 transition hover:bg-surface hover:text-brand-ink focus-visible:outline-2 focus-visible:outline-brand"
-            >
-              <ChevronLeft aria-hidden="true" className="h-4 w-4" />
-            </button>
             <nav
               ref={navRef}
               aria-label={t("nav.primaryLabel")}
@@ -300,38 +299,47 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   event.preventDefault();
                 }
               }}
-              className="nav-scroll segmented min-h-11 min-w-0 flex-1 items-center rounded-2xl border border-white/50 bg-white/35 px-1 shadow-[inset_0_1px_0_rgb(255_255_255/0.7)] backdrop-blur-xl dark:border-white/10 dark:bg-white/[0.035]"
+              className="nav-scroll segmented min-h-11 min-w-0 flex-1 items-center rounded-2xl border border-white/50 bg-white/35 px-1.5 shadow-[inset_0_1px_0_rgb(255_255_255/0.7)] backdrop-blur-xl dark:border-white/10 dark:bg-white/[0.035]"
             >
-              {primaryNavItems.map((item) => {
+              {primaryNavItems.map((item, idx) => {
                 const Icon = item.icon;
                 const isActive = pathname === item.href || (item.href !== "/dashboard" && pathname?.startsWith(`${item.href}/`));
+                const prevDomain = idx > 0 ? primaryNavItems[idx - 1]?.domain : item.domain;
+                const showDivider = idx > 0 && item.domain && prevDomain && item.domain !== prevDomain;
                 return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    aria-current={isActive ? "page" : undefined}
-                    onMouseEnter={() => warmRoute(item.href)}
-                    onFocus={() => warmRoute(item.href)}
-                    className={`group inline-flex items-center gap-2 whitespace-nowrap rounded-xl px-3 py-2 text-sm font-medium transition-[color,background-color,box-shadow,transform] duration-200 active:scale-[0.98] motion-reduce:transition-none ${
-                      isActive
-                        ? "bg-surface text-brand-ink shadow-[0_2px_8px_rgb(10_30_40/0.12),inset_0_1px_0_rgb(255_255_255/0.9)] ring-1 ring-black/[0.035]"
-                        : "text-ink-2 hover:-translate-y-0.5 hover:bg-brand-soft hover:text-brand-ink hover:shadow-[0_5px_16px_rgb(15_118_110/0.15),inset_0_1px_0_rgb(255_255_255/0.7)] hover:ring-1 hover:ring-brand/20"
-                    }`}
-                  >
-                    <Icon aria-hidden="true" className={`h-4 w-4 shrink-0 transition-colors duration-200 ${isActive ? "text-brand-ink" : "text-ink-3 group-hover:text-brand-ink"}`} />
-                    <span>{t(item.labelKey)}</span>
-                  </Link>
+                  <React.Fragment key={item.href}>
+                    {showDivider && (
+                      <span
+                        aria-hidden="true"
+                        className="mx-1 h-5 w-px shrink-0 bg-line/80"
+                      />
+                    )}
+                    <Link
+                      href={item.href}
+                      aria-current={isActive ? "page" : undefined}
+                      onMouseEnter={() => warmRoute(item.href)}
+                      onFocus={() => warmRoute(item.href)}
+                      className={`group relative z-10 inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 py-1.5 text-sm font-medium transition-colors duration-150 active:scale-[0.98] motion-reduce:transition-none ${
+                        isActive
+                          ? "text-brand-ink font-semibold"
+                          : "text-ink-2 hover:text-brand-ink"
+                      }`}
+                    >
+                      {isActive && (
+                        <motion.span
+                          layoutId={reduced ? undefined : "sg-app-nav-pill"}
+                          transition={pillTransition}
+                          aria-hidden="true"
+                          className="absolute inset-0 -z-10 rounded-xl bg-surface shadow-[0_2px_8px_rgb(10_30_40/0.12),inset_0_1px_0_rgb(255_255_255/0.9)] ring-1 ring-black/[0.04] dark:ring-white/10"
+                        />
+                      )}
+                      <Icon aria-hidden="true" className={`h-4 w-4 shrink-0 transition-colors duration-150 ${isActive ? "text-brand-ink" : "text-ink-3 group-hover:text-brand-ink"}`} />
+                      <span>{t(item.labelKey)}</span>
+                    </Link>
+                  </React.Fragment>
                 );
               })}
             </nav>
-            <button
-              type="button"
-              aria-label={t("nav.scrollNext")}
-              onClick={() => navRef.current?.scrollBy({ left: 280, behavior: "smooth" })}
-              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-line/80 bg-surface/55 text-ink-2 transition hover:bg-surface hover:text-brand-ink focus-visible:outline-2 focus-visible:outline-brand"
-            >
-              <ChevronRight aria-hidden="true" className="h-4 w-4" />
-            </button>
             <div className="relative shrink-0">
               <button
                 type="button"
@@ -367,6 +375,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
 
           <div className="order-2 ml-auto flex shrink-0 items-center gap-2 sm:gap-2.5">
+            <button
+              type="button"
+              onClick={() => setCommandPaletteOpen(true)}
+              className="inline-flex min-h-9 items-center gap-2 rounded-full border border-line bg-surface/75 px-3 py-1.5 text-xs font-semibold text-ink-2 shadow-xs transition hover:border-brand/35 hover:bg-surface hover:text-brand-ink focus-visible:outline-2 focus-visible:outline-brand"
+            >
+              <Search aria-hidden="true" className="h-3.5 w-3.5 text-brand-ink" />
+              <span className="hidden md:inline">{locale === "bn" ? "খুঁজুন" : "Jump"}</span>
+              <span className="sr-only">
+                {locale === "bn" ? " — দ্রুত কমান্ড প্যালেট (Ctrl+K)" : " — open quick command palette (Cmd+K)"}
+              </span>
+              <kbd aria-hidden="true" className="hidden rounded border border-line bg-fill px-1.5 py-0.5 font-mono text-[10px] font-bold text-ink-3 sm:inline">
+                ⌘K
+              </kbd>
+            </button>
             <div className="hidden sm:block">
               <OfflineIndicator />
             </div>
@@ -511,16 +533,58 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </main>
 
-      <footer className="glass-bar border-t border-line px-4 py-4 pr-24 text-xs text-ink-3 sm:px-6 sm:pr-28 lg:px-8 lg:pr-28">
-        <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-2 sm:flex-row sm:items-center">
-          <p className="font-medium text-ink-2">
-            {t("app.name")} — {t("app.tagline")}
-          </p>
-          {user && (
-            <p className="text-ink-2">
-              {user.clinic_name} · {user.role.toUpperCase()}
+      <footer className="glass-bar border-t border-line px-4 py-5 pr-24 text-xs text-ink-3 sm:px-6 sm:pr-28 lg:px-8 lg:pr-28">
+        <div className="mx-auto grid max-w-7xl gap-4 sm:grid-cols-3 sm:items-start">
+          {/* Slot 1: Clinical Guideline & AI Basis */}
+          <div className="space-y-1">
+            <p className="font-semibold text-ink">
+              {t("app.name")} — {t("app.tagline")}
             </p>
-          )}
+            <p className="text-ink-2">
+              {locale === "bn"
+                ? "WHO AWaRe ২০২৩ · NEWS2 · পরিচয়-গোপন AI ভিত্তিক"
+                : "WHO AWaRe 2023 · NEWS2 · De-identified AI"}
+            </p>
+          </div>
+
+          {/* Slot 2: Clinician-in-the-loop & Facility Context */}
+          <div className="space-y-1">
+            <p className="font-medium text-ink-2">
+              {locale === "bn"
+                ? "ডেমো সিমুলেশন · চূড়ান্ত সিদ্ধান্ত সর্বদা চিকিৎসকের"
+                : "Clinician-in-the-loop · Simulated demo capacity"}
+            </p>
+            {user && (
+              <p className="text-ink-3">
+                {user.clinic_name} · {user.role.toUpperCase()}
+              </p>
+            )}
+          </div>
+
+          {/* Slot 3: Quick Trust & Operations Links */}
+          <nav
+            aria-label={locale === "bn" ? "দ্রুত ফুটার লিংক" : "Clinical trust quick links"}
+            className="flex flex-wrap items-center gap-x-4 gap-y-1.5 sm:justify-end"
+          >
+            <Link
+              href="/story"
+              className="font-semibold text-brand-ink underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-brand"
+            >
+              {locale === "bn" ? "ফার্মগেট কেস" : "Farmgate case"}
+            </Link>
+            <Link
+              href="/radar"
+              className="font-semibold text-brand-ink underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-brand"
+            >
+              {locale === "bn" ? "২৪/৭ CareRadar" : "24/7 CareRadar"}
+            </Link>
+            <Link
+              href="/dashboard/sync"
+              className="font-semibold text-brand-ink underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-brand"
+            >
+              {locale === "bn" ? "অফলাইন স্ট্যাটাস" : "Offline status"}
+            </Link>
+          </nav>
         </div>
       </footer>
     </div>

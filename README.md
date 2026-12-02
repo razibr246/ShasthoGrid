@@ -17,7 +17,8 @@ on one dependable, explainable, offline-capable platform.
 ![Accessibility](https://img.shields.io/badge/axe_WCAG_2.2_AA-0_violations-16A34A)
 ![Languages](https://img.shields.io/badge/UI-English_%7C_Bangla-F59E0B)
 
-**Code-ArenaX · Hack the Vibe 2026** · World Problem Solver Track · Advanced Challenges **A02** + **A05** · formerly *AWaReGrid*
+**Code-ArenaX · Hack the Vibe 2026** · World Problem Solver Track · Advanced Challenges **A02** + **A05** · formerly *AWaReGrid*  
+[Hackathon Decision Map, Accountability Layer & Testing Evidence](docs/hackathon-submission.md) · [Operations Runbook](docs/operations.md)
 
 <img src="docs/screenshots/landing.jpg" alt="ShasthoGrid landing page" width="100%">
 

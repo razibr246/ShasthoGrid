@@ -223,6 +223,14 @@ function ResourceRow({
   const dirty = !sameDraft(draft, base.values);
   const valid = draft.available <= draft.staffed && draft.staffed <= draft.physical;
   const pct = draft.staffed ? Math.round((1 - draft.available / draft.staffed) * 100) : 100;
+  const occupied = Math.max(0, draft.staffed - draft.available);
+  const free = Math.max(0, draft.available);
+  const unstaffed = Math.max(0, draft.physical - draft.staffed);
+  const totalPhysical = Math.max(draft.physical, occupied + free + unstaffed);
+  const occWidth = totalPhysical > 0 ? (occupied / totalPhysical) * 100 : 0;
+  const freeWidth = totalPhysical > 0 ? (free / totalPhysical) * 100 : 0;
+  const unstaffedWidth = totalPhysical > 0 ? (unstaffed / totalPhysical) * 100 : 0;
+  const occColor = pct >= 90 ? "bg-danger" : pct >= 70 ? "bg-[#F59E0B]" : "bg-brand";
   const name = RESOURCE_LABEL[row.resource_type][locale];
 
   const save = async () => {
@@ -264,17 +272,40 @@ function ResourceRow({
         </p>
         <SourceChip source={row.data_source} reportedAt={row.reported_at} locale={locale} />
       </div>
-      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-fill" aria-hidden="true">
-        <div
-          className={`h-full rounded-full transition-all ${pct >= 90 ? "bg-danger" : pct >= 70 ? "bg-[#F59E0B]" : "bg-success"}`}
-          style={{ width: `${pct}%` }}
-        />
+      <div
+        role="img"
+        aria-label={
+          locale === "bn"
+            ? `${name}: ${occupied}টি ভর্তি, ${free}টি খালি, ${unstaffed}টি স্টাফবিহীন`
+            : `${name}: ${occupied} occupied, ${free} free, ${unstaffed} unstaffed`
+        }
+        className="mt-2.5 flex h-2.5 w-full gap-px overflow-hidden rounded-full bg-fill"
+      >
+        {occWidth > 0 && <div className={`h-full transition-all ${occColor}`} style={{ width: `${occWidth}%` }} />}
+        {freeWidth > 0 && <div className="h-full bg-success transition-all" style={{ width: `${freeWidth}%` }} />}
+        {unstaffedWidth > 0 && <div className="h-full bg-ink-3/30 transition-all" style={{ width: `${unstaffedWidth}%` }} />}
       </div>
-      <p className="mt-1 text-xs text-ink-3">
-        {row.resource_type === "VENTILATOR"
-          ? locale === "bn" ? `চালু ভেন্টিলেটরের ${pct}% ব্যবহৃত` : `${pct}% of staffed ventilators in use`
-          : locale === "bn" ? `চালু বেডের ${pct}% ভর্তি` : `${pct}% of staffed beds occupied`}
-      </p>
+      <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-ink-3">
+        <p className="tabular-nums">
+          {row.resource_type === "VENTILATOR"
+            ? locale === "bn" ? `চালু ভেন্টিলেটরের ${pct}% ব্যবহৃত` : `${pct}% of staffed ventilators in use`
+            : locale === "bn" ? `চালু বেডের ${pct}% ভর্তি` : `${pct}% of staffed beds occupied`}
+        </p>
+        <div className="flex flex-wrap items-center gap-2.5 text-[11px] font-medium tabular-nums">
+          <span className="inline-flex items-center gap-1">
+            <span className={`h-2 w-2 rounded-full ${occColor}`} aria-hidden="true" />
+            {occupied} {locale === "bn" ? "ভর্তি" : "occupied"}
+          </span>
+          <span className="inline-flex items-center gap-1 text-success-ink">
+            <span className="h-2 w-2 rounded-full bg-success" aria-hidden="true" />
+            {free} {locale === "bn" ? "খালি" : "free"}
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <span className="h-2 w-2 rounded-full bg-ink-3/35" aria-hidden="true" />
+            {unstaffed} {locale === "bn" ? "স্টাফবিহীন" : "unstaffed"}
+          </span>
+        </div>
+      </div>
 
       {editable ? (
         <>

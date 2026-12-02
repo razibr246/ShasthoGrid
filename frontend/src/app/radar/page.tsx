@@ -23,7 +23,9 @@ import {
   Volume2,
   VolumeX,
   WifiOff,
+  X,
 } from "lucide-react";
+import { SegmentedTabs } from "@/components/SegmentedTabs";
 import type { RadarLayerStyle } from "@/components/radar/RadarMap3D";
 import {
   CURATED_RADAR_PLACES,
@@ -187,29 +189,57 @@ export default function CareRadarPage() {
     }
   };
 
-  const filtered = useMemo(() => {
+  const baseMatched = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return places
+    return places.filter((p) => {
+      if (kindFilter !== "ALL" && p.kind !== kindFilter) return false;
+      if (!q) return true;
+      return (
+        p.name.toLowerCase().includes(q) ||
+        p.nameBn.toLowerCase().includes(q) ||
+        p.code.toLowerCase().includes(q) ||
+        p.address.toLowerCase().includes(q) ||
+        p.services.some((s) => s.toLowerCase().includes(q))
+      );
+    });
+  }, [places, kindFilter, query]);
+
+  const needCounts = useMemo(() => {
+    const counts: Record<(typeof NEED_CHIPS)[number], number> = {
+      "24/7": 0,
+      ICU: 0,
+      "O-": 0,
+      "WHO Access": 0,
+    };
+    for (const p of baseMatched) {
+      for (const chip of NEED_CHIPS) {
+        if (
+          p.services.some((s) => s.toLowerCase() === chip.toLowerCase()) ||
+          (chip === "24/7" && p.open24h)
+        ) {
+          counts[chip] += 1;
+        }
+      }
+    }
+    return counts;
+  }, [baseMatched]);
+
+  const hasActiveFilters = kindFilter !== "ALL" || needFilter !== null || query.trim() !== "";
+
+  const filtered = useMemo(() => {
+    return baseMatched
       .filter((p) => {
-        if (kindFilter !== "ALL" && p.kind !== kindFilter) return false;
         if (needFilter && !p.services.some((s) => s.toLowerCase() === needFilter.toLowerCase()) && !(needFilter === "24/7" && p.open24h)) {
           return false;
         }
-        if (!q) return true;
-        return (
-          p.name.toLowerCase().includes(q) ||
-          p.nameBn.toLowerCase().includes(q) ||
-          p.code.toLowerCase().includes(q) ||
-          p.address.toLowerCase().includes(q) ||
-          p.services.some((s) => s.toLowerCase().includes(q))
-        );
+        return true;
       })
       .map((p) => {
         const km = Number(haversineKm(userPos, p).toFixed(1));
         return { place: p, km, eta: estimateEtaMin(km, travelMode) };
       })
       .sort((a, b) => a.km - b.km);
-  }, [places, kindFilter, needFilter, query, userPos, travelMode]);
+  }, [baseMatched, needFilter, userPos, travelMode]);
 
   const selectedPlace = useMemo(
     () => places.find((p) => p.id === selectedId) ?? filtered[0]?.place ?? null,
@@ -389,31 +419,24 @@ export default function CareRadarPage() {
           </div>
 
           {/* Category Filter */}
-          <div className="segmented grid grid-cols-4" role="group" aria-label={L(c("Facility type", "প্রতিষ্ঠানের ধরন"))}>
-            {(
-              [
-                ["ALL", c("All", "সব")],
-                ["HOSPITAL", c("Hospitals", "হাসপাতাল")],
-                ["BLOOD_BANK", c("Blood", "রক্ত")],
-                ["PHARMACY", c("Pharmacy", "ফার্মেসি")],
-              ] as const
-            ).map(([k, label]) => (
-              <button
-                key={k}
-                type="button"
-                aria-pressed={kindFilter === k}
-                onClick={() => setKindFilter(k)}
-                className={`rounded-lg px-2 py-1.5 text-xs font-semibold transition ${
-                  kindFilter === k ? "bg-surface text-brand-ink shadow-xs" : "text-ink-2 hover:text-ink"
-                }`}
-              >
-                {L(label)}
-              </button>
-            ))}
-          </div>
+          <SegmentedTabs
+            mode="group"
+            size="sm"
+            fullWidth
+            layoutId="radar-category-filter"
+            ariaLabel={L(c("Facility type", "প্রতিষ্ঠানের ধরন"))}
+            value={kindFilter}
+            onChange={setKindFilter}
+            items={[
+              { value: "ALL", label: L(c("All", "সব")) },
+              { value: "HOSPITAL", label: L(c("Hospitals", "হাসপাতাল")) },
+              { value: "BLOOD_BANK", label: L(c("Blood", "রক্ত")) },
+              { value: "PHARMACY", label: L(c("Pharmacy", "ফার্মেসি")) },
+            ]}
+          />
 
           {/* Quick Need Chips */}
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={L(c("Need filters", "প্রয়োজন অনুযায়ী ফিল্টার"))}>
             {NEED_CHIPS.map((chip) => {
               const active = needFilter === chip;
               return (
@@ -422,16 +445,37 @@ export default function CareRadarPage() {
                   type="button"
                   aria-pressed={active}
                   onClick={() => setNeedFilter(active ? null : chip)}
-                  className={`min-h-8 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${
+                  className={`inline-flex min-h-8 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand ${
                     active
                       ? "border-brand/50 bg-brand-soft text-brand-ink"
                       : "border-line bg-surface/70 text-ink-2 hover:bg-surface"
                   }`}
                 >
-                  {chip}
+                  <span>{chip}</span>
+                  <span
+                    className={`rounded-full px-1.5 py-0.2 text-[10px] font-bold tabular-nums ${
+                      active ? "bg-brand/15 text-brand-ink" : "bg-fill text-ink-3"
+                    }`}
+                  >
+                    {needCounts[chip]}
+                  </span>
                 </button>
               );
             })}
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={() => {
+                  setKindFilter("ALL");
+                  setNeedFilter(null);
+                  setQuery("");
+                }}
+                className="inline-flex min-h-8 items-center gap-1 rounded-full border border-line bg-fill/80 px-2.5 py-1 text-[11px] font-semibold text-ink-2 transition hover:bg-fill hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand"
+              >
+                <X className="h-3 w-3" aria-hidden="true" />
+                {L(c("Clear filters", "ফিল্টার মুছুন"))}
+              </button>
+            )}
           </div>
 
           {/* Jump to any area in Bangladesh + Quick Zone Switcher */}
@@ -553,9 +597,23 @@ export default function CareRadarPage() {
                         {eta} min · {km} km
                       </span>
                     </div>
-                    <div className="mt-2 flex flex-wrap gap-1">
+                    <div className="mt-2 flex flex-wrap items-center gap-1">
+                      {place.kind === "HOSPITAL" && (place.icuAvailable ?? 0) > 0 ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-success-soft px-2 py-0.5 text-[10px] font-bold text-success-ink tabular-nums">
+                          <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden="true" />
+                          {locale === "bn" ? `${place.icuAvailable}টি আইসিইউ খালি` : `${place.icuAvailable} ICU free`}
+                        </span>
+                      ) : place.services.some((s) => s.toUpperCase() === "O-") ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-info-soft px-2 py-0.5 text-[10px] font-bold text-info-ink">
+                          {locale === "bn" ? "O- রক্ত মজুত" : "O- stock"}
+                        </span>
+                      ) : place.open24h ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2 py-0.5 text-[10px] font-bold text-brand-ink">
+                          24/7
+                        </span>
+                      ) : null}
                       {place.kind === "HOSPITAL" && (
-                        <span className="rounded bg-brand-soft px-1.5 py-0.5 text-[10px] font-bold text-brand-ink">
+                        <span className="rounded bg-brand-soft px-1.5 py-0.5 text-[10px] font-bold text-brand-ink tabular-nums">
                           ICU {place.icuAvailable ?? 0}/{place.icuStaffed ?? 0}
                         </span>
                       )}
@@ -657,28 +715,19 @@ export default function CareRadarPage() {
           {selectedPlace && (
             <div className="mac-card flex flex-col gap-3 p-4 pr-4 sm:flex-row sm:items-center sm:justify-between xl:pr-20">
               <div className="space-y-1.5">
-                <div className="segmented" role="group" aria-label={L(c("Travel mode", "যাত্রার ধরন"))}>
-                  {(
-                    [
-                      ["driving", Car, c("Drive", "গাড়ি")],
-                      ["cycling", Bike, c("Moto", "বাইক")],
-                      ["foot", Footprints, c("Walk", "হাঁটা")],
-                    ] as const
-                  ).map(([m, Icon, label]) => (
-                    <button
-                      key={m}
-                      type="button"
-                      aria-pressed={travelMode === m}
-                      onClick={() => setTravelMode(m)}
-                      className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
-                        travelMode === m ? "bg-surface text-brand-ink shadow-xs" : "text-ink-2 hover:text-ink"
-                      }`}
-                    >
-                      <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-                      {L(label)}
-                    </button>
-                  ))}
-                </div>
+                <SegmentedTabs
+                  mode="group"
+                  size="sm"
+                  layoutId="radar-travel-mode"
+                  ariaLabel={L(c("Travel mode", "যাত্রার ধরন"))}
+                  value={travelMode}
+                  onChange={setTravelMode}
+                  items={[
+                    { value: "driving", icon: Car, label: L(c("Drive", "গাড়ি")) },
+                    { value: "cycling", icon: Bike, label: L(c("Moto", "বাইক")) },
+                    { value: "foot", icon: Footprints, label: L(c("Walk", "হাঁটা")) },
+                  ]}
+                />
                 <p className="text-lg font-bold tabular-nums text-ink">
                   {routingBusy ? "…" : `${displayMin} min`}{" "}
                   <span className="text-sm font-medium text-ink-3">

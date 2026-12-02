@@ -7,6 +7,7 @@ import {
   BrainCircuit,
   Check,
   CheckCircle2,
+  ChevronDown,
   Clock,
   Copy,
   Droplets,
@@ -21,6 +22,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { AuthGuard } from "@/components/AuthGuard";
+import { SegmentedTabs } from "@/components/SegmentedTabs";
 import { DhakaMap } from "@/components/carematch/DhakaMap";
 import { ApiError } from "@/lib/api";
 import type { SessionUser } from "@/db/dexie";
@@ -128,6 +130,9 @@ function PulseBadge({ score, acuity, locale, preview }: { score: number; acuity:
     <span
       className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-bold tabular-nums shadow-sm ${style.cls}`}
     >
+      {acuity === "RED_CRITICAL" && (
+        <span className="h-2 w-2 rounded-full bg-white motion-safe:animate-pulse" aria-hidden="true" />
+      )}
       NEWS2 {score} · {style.label[locale]}
       {preview && <span className="text-[0.7rem] font-medium opacity-80">{locale === "bn" ? "প্রাথমিক" : "preview"}</span>}
     </span>
@@ -157,38 +162,6 @@ function NumberField({
   );
 }
 
-function OptionCard({
-  option, selected, onSelect, badge, extra, tone = "teal",
-}: {
-  option: HospitalOption; selected: boolean; onSelect: () => void; badge?: string; extra?: React.ReactNode; tone?: "teal" | "amber" | "violet";
-}) {
-  const ring = { teal: "ring-brand", amber: "ring-warn", violet: "ring-[#7C3AED]" }[tone];
-  return (
-    <button
-      type="button"
-      onClick={onSelect}
-      aria-pressed={selected}
-      className={`mac-card w-full p-4 text-left transition hover:-translate-y-0.5 hover:shadow-lg ${selected ? `ring-2 ${ring}` : ""}`}
-    >
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          {badge && <p className="text-[0.7rem] font-bold tracking-wide text-brand-ink uppercase">{badge}</p>}
-          <p className="truncate font-semibold text-ink">{option.name}</p>
-          <p className="text-xs text-ink-3">
-            {option.tier} · ICU {option.icu_available} · Vent {option.vent_available}
-          </p>
-        </div>
-        <span className="shrink-0 rounded-full bg-brand/10 px-2.5 py-1 text-sm font-bold text-brand-ink tabular-nums">
-          {option.eta_minutes} min
-        </span>
-      </div>
-      {extra}
-    </button>
-  );
-}
-
-/* --------------------------------------------------------------- the page */
-
 const FRESHNESS_STYLE: Record<Facility["data_freshness"], { dot: string; chip: string; en: string; bn: string }> = {
   LIVE: { dot: "bg-success", chip: "bg-success-soft text-success-ink", en: "Live", bn: "লাইভ" },
   STALE: { dot: "bg-[#F59E0B]", chip: "bg-warn-soft text-warn-ink", en: "Stale", bn: "পুরোনো" },
@@ -203,6 +176,112 @@ function ago(iso: string | null | undefined, locale: Locale): string {
   const h = Math.round(min / 60);
   return locale === "bn" ? `${h} ঘণ্টা আগে` : `${h} h ago`;
 }
+
+function OptionCard({
+  option, facility, locale, selected, onSelect, badge, extra, tone = "teal",
+}: {
+  option: HospitalOption; facility?: Facility; locale: Locale; selected: boolean; onSelect: () => void; badge?: string; extra?: React.ReactNode; tone?: "teal" | "amber" | "violet";
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const ring = { teal: "ring-brand", amber: "ring-warn", violet: "ring-[#7C3AED]" }[tone];
+  const freshness = facility ? FRESHNESS_STYLE[facility.data_freshness] : FRESHNESS_STYLE.DEMO;
+  const freshText = facility
+    ? `${locale === "bn" ? freshness.bn : freshness.en} · ${ago(facility.last_updated_at, locale)}`
+    : locale === "bn" ? freshness.bn : freshness.en;
+
+  return (
+    <div className={`mac-card flex flex-col p-4 transition hover:-translate-y-0.5 hover:shadow-lg ${selected ? `ring-2 ${ring}` : ""}`}>
+      <button
+        type="button"
+        onClick={onSelect}
+        aria-pressed={selected}
+        className="w-full rounded-xl text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+      >
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <div className="mb-1 flex flex-wrap items-center gap-1.5">
+              {badge && (
+                <span className="rounded-full bg-brand-soft px-2 py-0.5 text-[0.68rem] font-bold tracking-wide text-brand-ink uppercase">
+                  {badge}
+                </span>
+              )}
+              <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[0.68rem] font-semibold tabular-nums ${freshness.chip}`}>
+                <span className={`h-1.5 w-1.5 rounded-full ${freshness.dot}`} aria-hidden="true" />
+                {freshText}
+              </span>
+            </div>
+            <p className="truncate font-semibold text-ink">{option.name}</p>
+          </div>
+          <span className="shrink-0 rounded-full bg-brand/10 px-2.5 py-1 text-sm font-bold text-brand-ink tabular-nums">
+            {option.eta_minutes} min
+          </span>
+        </div>
+
+        <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-[11px] font-semibold tabular-nums">
+          <span className={`rounded-full px-2 py-0.5 ${option.icu_available > 0 ? "bg-success-soft text-success-ink" : "bg-danger-soft text-danger-ink"}`}>
+            ICU {option.icu_available}
+          </span>
+          <span className={`rounded-full px-2 py-0.5 ${option.vent_available > 0 ? "bg-info-soft text-info-ink" : "bg-fill text-ink-2"}`}>
+            Vent {option.vent_available}
+          </span>
+          <span className="rounded-full bg-fill px-2 py-0.5 text-ink-2">
+            {option.tier}
+          </span>
+        </div>
+        {extra}
+      </button>
+
+      <div className="mt-2.5 border-t border-line/60 pt-2">
+        <button
+          type="button"
+          aria-expanded={expanded}
+          onClick={() => setExpanded((v) => !v)}
+          className="inline-flex min-h-8 w-full items-center justify-between rounded-lg px-1.5 text-xs font-medium text-ink-2 transition hover:bg-fill/70 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand"
+        >
+          <span>{locale === "bn" ? "হাসপাতালের বিস্তারিত" : "Hospital details"}</span>
+          <ChevronDown className={`h-3.5 w-3.5 transition-transform duration-150 ${expanded ? "rotate-180" : ""}`} aria-hidden="true" />
+        </button>
+
+        {expanded && (
+          <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5 rounded-xl bg-surface/70 p-2.5 text-xs">
+            <div>
+              <dt className="text-[10px] font-medium text-ink-3">{locale === "bn" ? "দূরত্ব" : "Distance"}</dt>
+              <dd className="font-semibold text-ink tabular-nums">{option.distance_km.toFixed(1)} km</dd>
+            </div>
+            <div>
+              <dt className="text-[10px] font-medium text-ink-3">{locale === "bn" ? "ব্লাড প্ল্যান" : "Blood plan"}</dt>
+              <dd className="font-semibold text-ink tabular-nums">
+                {option.blood_plan && option.blood_plan.length > 0
+                  ? option.blood_plan.map(([bg, u]) => `${u}× ${bg}`).join(", ")
+                  : locale === "bn" ? "প্রয়োজন নেই" : "None"}
+              </dd>
+            </div>
+            {facility && (
+              <>
+                <div>
+                  <dt className="text-[10px] font-medium text-ink-3">{locale === "bn" ? "স্টাফসহ আইসিইউ" : "Staffed ICU"}</dt>
+                  <dd className="font-semibold text-ink tabular-nums">{option.icu_available}/{facility.icu_staffed}</dd>
+                </div>
+                <div>
+                  <dt className="text-[10px] font-medium text-ink-3">{locale === "bn" ? "হালনাগাদ" : "Updated"}</dt>
+                  <dd className="font-semibold text-ink tabular-nums">{ago(facility.last_updated_at, locale)}</dd>
+                </div>
+                {facility.specialties.length > 0 && (
+                  <div className="col-span-2">
+                    <dt className="text-[10px] font-medium text-ink-3">{locale === "bn" ? "বিশেষায়িত বিভাগ" : "Specialties"}</dt>
+                    <dd className="font-medium text-ink-2">{facility.specialties.join(" · ")}</dd>
+                  </div>
+                )}
+              </>
+            )}
+          </dl>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* --------------------------------------------------------------- the page */
 
 /** Header chip: how much of the map is real, live hospital data. */
 function FreshnessSummary({ facilities, locale }: { facilities: Facility[]; locale: Locale }) {
@@ -466,21 +545,18 @@ function DispatchWorkbench({ user }: { user: SessionUser }) {
         <section aria-labelledby="intake-title" className="mac-card space-y-5 p-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 id="intake-title" className="text-lg font-semibold">{L(c("Patient intake", "রোগীর তথ্য"))}</h2>
-            <div className="segmented" role="group" aria-label={L(c("Intake mode", "তথ্য দেওয়ার ধরন"))}>
-              {(["copilot", "vitals"] as const).map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  aria-pressed={mode === m}
-                  onClick={() => setMode(m)}
-                  className={`rounded-[0.6rem] px-3 py-1.5 text-sm font-medium transition ${
-                    mode === m ? "bg-surface text-brand-ink shadow-sm" : "text-ink-2 hover:bg-surface/60"
-                  }`}
-                >
-                  {m === "copilot" ? "Shastho Copilot" : L(c("Structured vitals", "ভাইটাল ফর্ম"))}
-                </button>
-              ))}
-            </div>
+            <SegmentedTabs
+              mode="group"
+              size="sm"
+              layoutId="dispatch-intake-mode"
+              ariaLabel={L(c("Intake mode", "তথ্য দেওয়ার ধরন"))}
+              value={mode}
+              onChange={setMode}
+              items={[
+                { value: "copilot", label: "Shastho Copilot" },
+                { value: "vitals", label: L(c("Structured vitals", "ভাইটাল ফর্ম")) },
+              ]}
+            />
           </div>
 
           <div className="flex flex-wrap gap-2" role="group" aria-label={L(c("Demo presets", "ডেমো উদাহরণ"))}>
@@ -760,12 +836,22 @@ function DispatchWorkbench({ user }: { user: SessionUser }) {
                 <div className="grid gap-3 lg:grid-cols-3">
                   {result.status === "OPTIMAL"
                     ? [result.recommendation!, ...result.alternatives].map((o, i) => (
-                        <OptionCard key={o.facility_id} option={o} selected={choice === i} onSelect={() => setChoice(i)} badge={i === 0 ? L(c("Best match", "সেরা বিকল্প")) : undefined} />
+                        <OptionCard
+                          key={o.facility_id}
+                          option={o}
+                          facility={facilities.find((f) => f.id === o.facility_id)}
+                          locale={locale}
+                          selected={choice === i}
+                          onSelect={() => setChoice(i)}
+                          badge={i === 0 ? L(c("Best match", "সেরা বিকল্প")) : undefined}
+                        />
                       ))
                     : repairs.map((r, i) => (
                         <OptionCard
                           key={r.repair_type}
                           option={r.hospital}
+                          facility={facilities.find((f) => f.id === r.hospital.facility_id)}
+                          locale={locale}
                           selected={choice === i}
                           onSelect={() => setChoice(i)}
                           badge={r.title}

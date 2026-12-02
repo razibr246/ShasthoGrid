@@ -23,7 +23,8 @@
 - LockStep transactions must acquire locks in global order: `reservations` → `hospital_resources` → `blood_inventories`, each sorted by id. Recheck availability under lock and preserve database constraints and idempotency behavior.
 - RaceLab may only modify the inactive `RACELAB-SANDBOX` facility. Preserve the seeded Farmgate infeasibility case.
 - Steward-agent inputs must stay de-identified. Preserve prompt-injection and hallucination guards; generated counseling must not introduce drugs disallowed by the solver.
-- Schema changes to existing tables need an idempotent upgrade in `_UPGRADE_STATEMENTS` in `backend/app/db/session.py`; there are no Alembic migrations currently.
+- Schema changes to existing tables require both a versioned Alembic migration under `backend/alembic/versions/` (`uv run alembic upgrade head`) and an idempotent fallback statement in `_UPGRADE_STATEMENTS` in `backend/app/db/session.py`.
+- See `docs/operations.md` for Redis fallback behavior, backup/restore (`pg_dump`/`pg_restore`), and production readiness gates; `.github/workflows/ci.yml` runs backend `pytest` and frontend `tsc`/`lint`/`build`.
 
 ## Frontend conventions
 

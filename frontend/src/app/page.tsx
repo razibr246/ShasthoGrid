@@ -7,12 +7,14 @@ import {
   Activity,
   ArrowRight,
   BrainCircuit,
+  Building2,
   CheckCircle2,
   Droplets,
   Lock,
   Pill,
   RotateCcw,
   ShieldAlert,
+  Siren,
   Stethoscope,
   Zap,
 } from "lucide-react";
@@ -239,17 +241,99 @@ export default function HomePage() {
             <p lang={locale} className={`max-w-xl text-pretty text-ink-2 sm:text-lg ${locale === "bn" ? "text-base leading-[1.85]" : "text-base leading-relaxed"}`}>
               {L(COPY.heroSub)}
             </p>
+
+            {/* ROLE & TASK ROUTER — elevated directly under hero subcopy */}
+            <div
+              aria-label={locale === "bn" ? "ভূমিকা অনুযায়ী দ্রুত প্রবেশ" : "Choose your workflow by role"}
+              className="grid gap-2.5 sm:grid-cols-3"
+            >
+              <Link
+                href="/dispatch"
+                className="group flex min-h-14 flex-col justify-between rounded-2xl border border-brand/25 bg-surface/90 p-3.5 shadow-xs transition duration-150 hover:-translate-y-0.5 hover:border-brand hover:bg-surface hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-danger-soft text-danger-ink">
+                    <Siren aria-hidden="true" className="h-4 w-4" />
+                  </span>
+                  <span className="rounded-full bg-danger-soft px-2 py-0.5 text-[10px] font-bold text-danger-ink tabular-nums">
+                    {locale === "bn" ? "~৩০ সে. · লাইভ" : "~30s · Live"}
+                  </span>
+                </div>
+                <div className="mt-2.5 flex items-center justify-between gap-1">
+                  <span className="text-xs font-bold text-ink">
+                    {locale === "bn" ? "১. জরুরি ডিসপ্যাচ" : "1. Emergency Dispatch"}
+                  </span>
+                  <ArrowRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-brand-ink transition-transform group-hover:translate-x-0.5" />
+                </div>
+                <p className="mt-1 text-[11px] leading-snug text-ink-2">
+                  {locale === "bn"
+                    ? "ভাইটাল → আইসিইউ ও রক্ত → বেড হোল্ড"
+                    : "Vitals → ICU & blood → clinician hold"}
+                </p>
+              </Link>
+
+              <Link
+                href="/facility"
+                className="group flex min-h-14 flex-col justify-between rounded-2xl border border-brand/25 bg-surface/90 p-3.5 shadow-xs transition duration-150 hover:-translate-y-0.5 hover:border-brand hover:bg-surface hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-info-soft text-info-ink">
+                    <Building2 aria-hidden="true" className="h-4 w-4" />
+                  </span>
+                  <span className="rounded-full bg-info-soft px-2 py-0.5 text-[10px] font-bold text-info-ink">
+                    {locale === "bn" ? "লাইভ মজুদ" : "Live stock"}
+                  </span>
+                </div>
+                <div className="mt-2.5 flex items-center justify-between gap-1">
+                  <span className="text-xs font-bold text-ink">
+                    {locale === "bn" ? "২. হাসপাতাল সক্ষমতা" : "2. Facility Capacity"}
+                  </span>
+                  <ArrowRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-brand-ink transition-transform group-hover:translate-x-0.5" />
+                </div>
+                <p className="mt-1 text-[11px] leading-snug text-ink-2">
+                  {locale === "bn"
+                    ? "আইসিইউ ও রক্ত আপডেট ও নিশ্চিতকরণ"
+                    : "Update ICU & blood, confirm holds"}
+                </p>
+              </Link>
+
+              <Link
+                href="/dashboard/triage"
+                className="group flex min-h-14 flex-col justify-between rounded-2xl border border-brand/25 bg-surface/90 p-3.5 shadow-xs transition duration-150 hover:-translate-y-0.5 hover:border-brand hover:bg-surface hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-success-soft text-success-ink">
+                    <Pill aria-hidden="true" className="h-4 w-4" />
+                  </span>
+                  <span className="rounded-full bg-success-soft px-2 py-0.5 text-[10px] font-bold text-success-ink">
+                    {locale === "bn" ? "অফলাইন-সক্ষম" : "Works offline"}
+                  </span>
+                </div>
+                <div className="mt-2.5 flex items-center justify-between gap-1">
+                  <span className="text-xs font-bold text-ink">
+                    {locale === "bn" ? "৩. স্টুয়ার্ডশিপ" : "3. Antibiotic Triage"}
+                  </span>
+                  <ArrowRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-brand-ink transition-transform group-hover:translate-x-0.5" />
+                </div>
+                <p className="mt-1 text-[11px] leading-snug text-ink-2">
+                  {locale === "bn"
+                    ? "WHO AWaRe অনুযায়ী নিরাপদ ওষুধ"
+                    : "WHO AWaRe regimen from stock"}
+                </p>
+              </Link>
+            </div>
+
             <div className="flex flex-wrap gap-3">
               <Link
                 href="/dashboard"
-                className="group inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#126338] via-[#0F766E] to-[#11877A] px-6 py-3.5 text-base font-bold text-white shadow-[0_10px_24px_rgb(13_116_109/0.24)] ring-1 ring-white/35 transition duration-200 hover:-translate-y-0.5 hover:saturate-110 hover:shadow-[0_14px_30px_rgb(13_116_109/0.3)] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-brand sm:w-auto sm:px-8"
+                className="group inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#126338] via-[#0F766E] to-[#11877A] px-6 py-3 text-sm font-bold text-white shadow-[0_10px_24px_rgb(13_116_109/0.24)] ring-1 ring-white/35 transition duration-200 hover:-translate-y-0.5 hover:saturate-110 hover:shadow-[0_14px_30px_rgb(13_116_109/0.3)] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-brand sm:w-auto sm:px-7"
               >
                 {L(COPY.ctaPrimary)}
                 <ArrowRight aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
               </Link>
               <Link
                 href="/login"
-                className="inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-full border border-white/90 bg-surface/85 px-6 py-3.5 text-base font-semibold text-ink shadow-[0_8px_24px_rgb(23_42_51/0.08)] backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:border-brand/25 hover:bg-surface hover:shadow-[0_12px_28px_rgb(23_42_51/0.12)] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-brand sm:w-auto sm:px-8"
+                className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-white/90 bg-surface/85 px-6 py-3 text-sm font-semibold text-ink shadow-[0_8px_24px_rgb(23_42_51/0.08)] backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:border-brand/25 hover:bg-surface hover:shadow-[0_12px_28px_rgb(23_42_51/0.12)] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-brand sm:w-auto sm:px-7"
               >
                 {L(COPY.ctaSecondary)}
               </Link>
@@ -266,83 +350,6 @@ export default function HomePage() {
               <CareNetworkIllustration className="h-auto w-full drop-shadow-2xl" />
             </motion.div>
           </motion.div>
-        </div>
-
-        {/* ROLE & TASK ROUTER */}
-        <div
-          aria-label={locale === "bn" ? "ভূমিকা অনুযায়ী দ্রুত প্রবেশ" : "Choose your workflow by role"}
-          className="relative mt-8 grid gap-3 border-t border-brand/20 pt-6 sm:grid-cols-3"
-        >
-          <Link
-            href="/dispatch"
-            className="group flex min-h-14 flex-col justify-between rounded-2xl border border-brand/25 bg-surface/85 p-4 transition hover:border-brand hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-sm font-bold text-ink">
-                {locale === "bn" ? "১. জরুরি ডিসপ্যাচ" : "1. Emergency Dispatch"}
-              </span>
-              <ArrowRight aria-hidden="true" className="h-4 w-4 text-brand-ink transition-transform group-hover:translate-x-0.5" />
-            </div>
-            <p className="mt-1 text-xs text-ink-2">
-              {locale === "bn"
-                ? "রোগীর ভাইটাল → আইসিইউ ও রক্ত মেলানো → চিকিৎসকের অনুমোদনে বেড বুকিং"
-                : "Patient vitals → ICU & blood match → clinician-approved bed hold"}
-            </p>
-          </Link>
-          <Link
-            href="/facility"
-            className="group flex min-h-14 flex-col justify-between rounded-2xl border border-brand/25 bg-surface/85 p-4 transition hover:border-brand hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-sm font-bold text-ink">
-                {locale === "bn" ? "২. হাসপাতাল সক্ষমতা" : "2. Facility Capacity"}
-              </span>
-              <ArrowRight aria-hidden="true" className="h-4 w-4 text-brand-ink transition-transform group-hover:translate-x-0.5" />
-            </div>
-            <p className="mt-1 text-xs text-ink-2">
-              {locale === "bn"
-                ? "আইসিইউ বেড ও রক্তের মজুদ আপডেট এবং আগত রোগী নিশ্চিত করুন"
-                : "Update live ICU beds & blood stock and confirm incoming holds"}
-            </p>
-          </Link>
-          <Link
-            href="/dashboard/triage"
-            className="group flex min-h-14 flex-col justify-between rounded-2xl border border-brand/25 bg-surface/85 p-4 transition hover:border-brand hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-sm font-bold text-ink">
-                {locale === "bn" ? "৩. অ্যান্টিবায়োটিক স্টুয়ার্ডশিপ" : "3. Antibiotic Stewardship"}
-              </span>
-              <ArrowRight aria-hidden="true" className="h-4 w-4 text-brand-ink transition-transform group-hover:translate-x-0.5" />
-            </div>
-            <p className="mt-1 text-xs text-ink-2">
-              {locale === "bn"
-                ? "WHO AWaRe নির্দেশিকা অনুযায়ী নিরাপদ ওষুধ নির্বাচন (অফলাইন-সহ)"
-                : "WHO AWaRe-guided regimen selection from clinic stock (works offline)"}
-            </p>
-          </Link>
-        </div>
-      </section>
-
-      {/* BUILT ON — marquee (pauses on hover; static wrap under reduced motion) */}
-      <section aria-label={L(c("Built on", "যার উপর তৈরি"))} className="-mt-6 sm:-mt-12">
-        <div className="sg-marquee py-1">
-          <ul className="sg-marquee-track">
-            {[0, 1].map((copy) => (
-              <React.Fragment key={copy}>
-                {BUILT_ON.map((item, i) => (
-                  <li
-                    key={`${copy}-${i}`}
-                    aria-hidden={copy === 1 ? true : undefined}
-                    className={`mx-1.5 my-1 inline-flex shrink-0 items-center gap-2 rounded-full border border-line bg-surface/70 px-4 py-2 text-sm font-semibold whitespace-nowrap text-ink-2 backdrop-blur-sm ${copy === 1 ? "sg-marquee-dup" : ""}`}
-                  >
-                    <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-brand" />
-                    {L(item)}
-                  </li>
-                ))}
-              </React.Fragment>
-            ))}
-          </ul>
         </div>
       </section>
 
@@ -396,6 +403,28 @@ export default function HomePage() {
               </p>
             </a>
           ))}
+        </div>
+      </section>
+
+      {/* BUILT ON — marquee (positioned below clinical evidence so proof anchors first) */}
+      <section aria-label={L(c("Built on", "যার উপর তৈরি"))} className="-mt-4 sm:-mt-8">
+        <div className="sg-marquee py-1">
+          <ul className="sg-marquee-track">
+            {[0, 1].map((copy) => (
+              <React.Fragment key={copy}>
+                {BUILT_ON.map((item, i) => (
+                  <li
+                    key={`${copy}-${i}`}
+                    aria-hidden={copy === 1 ? true : undefined}
+                    className={`mx-1.5 my-1 inline-flex shrink-0 items-center gap-2 rounded-full border border-line bg-surface/70 px-4 py-2 text-sm font-semibold whitespace-nowrap text-ink-2 backdrop-blur-sm ${copy === 1 ? "sg-marquee-dup" : ""}`}
+                  >
+                    <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-brand" />
+                    {L(item)}
+                  </li>
+                ))}
+              </React.Fragment>
+            ))}
+          </ul>
         </div>
       </section>
 
